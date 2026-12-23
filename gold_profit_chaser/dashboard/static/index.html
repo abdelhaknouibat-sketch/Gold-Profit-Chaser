@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gold Profit Chaser · XAUUSD Signal Engine</title>
+  <meta name="description" content="Local XAUUSD market-analysis and signal-generation console for Gold Profit Chaser.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">Au</div>
+        <div class="brand-text">
+          <h1>Gold Profit Chaser</h1>
+          <p class="subtitle">XAUUSD Analysis &amp; Signal Engine · M1 → M15 / H1 · Localhost Only</p>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <div class="state-chip" id="state-chip">
+          <span id="status-dot" class="status-dot status-stopped"></span>
+          <span id="system-status">Stopped</span>
+        </div>
+        <div class="btn-group" role="group" aria-label="Engine controls">
+          <button id="start-btn" class="btn btn-primary" type="button">Start</button>
+          <button id="pause-btn" class="btn btn-secondary" type="button" disabled>Pause</button>
+          <button id="resume-btn" class="btn btn-secondary" type="button" disabled>Resume</button>
+          <button id="stop-btn" class="btn btn-danger" type="button" disabled>Stop</button>
+          <button id="refresh-btn" class="btn btn-ghost" type="button" title="Refresh status">Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="offline-banner" class="banner banner-error hidden" role="alert">
+      Dashboard backend unreachable at <code>127.0.0.1</code>. Retrying automatically…
+    </div>
+    <div id="error-banner" class="banner banner-error hidden" role="alert">
+      <strong>Engine Error:</strong> <span id="error-banner-text"></span>
+    </div>
+    <div id="contract-banner" class="banner banner-warn" role="status">
+      <strong>GoldPilot Contract Pending:</strong>
+      <span id="contract-banner-text">No GoldPilot parser contract found in repository. Signals send symbol, direction, reference price, setup ID, and UTC timestamp only — no SL/TP calculated by GPC.</span>
+    </div>
+
+    <div class="status-strip">
+      <span id="control-message" class="control-message">Engine stopped. Press Start to connect MT5 and begin 2-minute evaluations.</span>
+      <span class="meta-pair">Mode: <strong id="mode-label">GPC Strategy Engine</strong></span>
+    </div>
+
+    <main class="main-grid">
+      <section class="panel market-panel">
+        <div class="panel-header">
+          <h2>XAUUSD Market &amp; MT5 Feed</h2>
+          <span id="mt5-tag" class="tag tag-muted">DISCONNECTED</span>
+        </div>
+        <div class="quote-row">
+          <div class="price-primary">
+            <span class="label">Mid Price</span>
+            <span id="price" class="price-value">—</span>
+          </div>
+          <div class="quote-side">
+            <div><span class="label">Bid</span><span id="bid" class="mono">—</span></div>
+            <div><span class="label">Ask</span><span id="ask" class="mono">—</span></div>
+            <div><span class="label">Spread</span><span id="spread-pts" class="mono">—</span></div>
+          </div>
+        </div>
+        <dl class="kv-grid">
+          <div><dt>Broker / Server</dt><dd id="broker-server">—</dd></div>
+          <div><dt>Market Status</dt><dd id="market-availability">Unavailable</dd></div>
+          <div><dt>Last Tick (UTC)</dt><dd id="market-timestamp" class="mono">—</dd></div>
+          <div><dt>Broker UTC Offset</dt><dd id="broker-offset" class="mono">—</dd></div>
+          <div><dt>Derived Candles</dt><dd id="derived-counts" class="mono">—</dd></div>
+          <div><dt>Data Quality</dt><dd id="data-quality-summary">—</dd></div>
+        </dl>
+        <div id="offset-warning" class="inline-note warning hidden"></div>
+      </section>
+
+      <section class="panel cycle-panel">
+        <div class="panel-header">
+          <h2>Evaluation Schedule &amp; Latest Signal</h2>
+          <span id="evaluation-tag" class="tag tag-muted">IDLE</span>
+        </div>
+        <div class="schedule-grid">
+          <div class="metric-tile">
+            <span class="label">Last Successful Analysis</span>
+            <span id="last-analysis" class="mono metric-val">—</span>
+          </div>
+          <div class="metric-tile">
+            <span class="label">Next Scheduled (2 min)</span>
+            <span id="next-cycle" class="mono metric-val">—</span>
+            <span id="next-countdown" class="countdown">—</span>
+          </div>
+          <div class="metric-tile">
+            <span class="label">Cycles / Latency</span>
+            <span id="cycle-meta" class="mono metric-val">0</span>
+          </div>
+          <div class="metric-tile">
+            <span class="label">Active Setups (10m)</span>
+            <span id="active-setups" class="mono metric-val">0</span>
+          </div>
+        </div>
+        <div class="latest-signal-box" id="latest-signal-box">
+          <div class="latest-signal-head">
+            <span class="label">Latest Signal</span>
+            <span id="latest-signal-delivery" class="tag tag-muted">NONE</span>
+          </div>
+          <div id="latest-signal-body" class="latest-signal-body">No trading signal recorded yet.</div>
+        </div>
+        <p class="reason-line" id="signal-reason">Press Start to evaluate XAUUSD completed M15 and H1 candles.</p>
+      </section>
+
+      <section class="panel indicators-panel span-full">
+        <div class="panel-header">
+          <h2>Indicators &amp; Trend (Completed Candles Only)</h2>
+          <span id="trend-tag" class="tag tag-muted">UNAVAILABLE</span>
+        </div>
+        <div class="indicators-grid">
+          <div class="ind-card">
+            <span class="label">H1 Close</span>
+            <span id="h1-close" class="ind-val mono">—</span>
+          </div>
+          <div class="ind-card">
+            <span class="label">H1 EMA 50</span>
+            <span id="h1-ema50" class="ind-val mono">—</span>
+          </div>
+          <div class="ind-card">
+            <span class="label">H1 EMA 200</span>
+            <span id="h1-ema200" class="ind-val mono">—</span>
+          </div>
+          <div class="ind-card">
+            <span class="label">M15 EMA 20</span>
+            <span id="m15-ema20" class="ind-val mono">—</span>
+          </div>
+          <div class="ind-card">
+            <span class="label">M15 RSI 14</span>
+            <span id="m15-rsi14" class="ind-val mono">—</span>
+          </div>
+          <div class="ind-card">
+            <span class="label">M15 ATR 14</span>
+            <span id="m15-atr14" class="ind-val mono">—</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel checklist-panel">
+        <div class="panel-header">
+          <h2>BUY Conditions (7 Required)</h2>
+          <span id="buy-summary-tag" class="tag tag-muted">—</span>
+        </div>
+        <ul id="buy-checklist" class="checklist">
+          <li class="checklist-empty">Awaiting first strategy evaluation.</li>
+        </ul>
+      </section>
+
+      <section class="panel checklist-panel">
+        <div class="panel-header">
+          <h2>SELL Conditions (Exact Inverse)</h2>
+          <span id="sell-summary-tag" class="tag tag-muted">—</span>
+        </div>
+        <ul id="sell-checklist" class="checklist">
+          <li class="checklist-empty">Awaiting first strategy evaluation.</li>
+        </ul>
+      </section>
+
+      <section class="panel telegram-panel span-full">
+        <div class="panel-header">
+          <h2>Telegram Delivery &amp; Credentials</h2>
+          <span id="telegram-tag" class="tag tag-muted">NOT CONFIGURED</span>
+        </div>
+        <div class="telegram-layout">
+          <div class="telegram-status-col">
+            <dl class="kv-grid">
+              <div><dt>Status</dt><dd id="telegram-status">Not configured</dd></div>
+              <div><dt>Chat ID</dt><dd id="telegram-chat" class="mono">—</dd></div>
+              <div><dt>Credential Store</dt><dd id="credential-storage">—</dd></div>
+              <div><dt>Last Attempt</dt><dd id="telegram-attempt" class="mono">—</dd></div>
+              <div><dt>Sent / Failed / Unknown</dt><dd id="telegram-stats" class="mono">0 / 0 / 0</dd></div>
+              <div><dt>Last Result</dt><dd id="telegram-result">—</dd></div>
+            </dl>
+            <div class="tg-actions">
+              <button id="check-telegram-btn" class="btn btn-secondary" type="button">Verify Connection</button>
+              <button id="test-telegram-btn" class="btn btn-ghost" type="button">Send Test Message</button>
+            </div>
+          </div>
+          <form id="telegram-form" class="telegram-form" autocomplete="off">
+            <div class="field">
+              <label for="bot-token">Bot Token</label>
+              <input id="bot-token" type="password" placeholder="Stored via Windows DPAPI" autocomplete="new-password">
+            </div>
+            <div class="field">
+              <label for="chat-id">Chat / Channel ID</label>
+              <input id="chat-id" type="text" placeholder="-1001234567890">
+            </div>
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary">Save Credentials</button>
+              <span id="telegram-form-note" class="form-note">Tokens are never displayed or logged.</span>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel history-panel span-full">
+        <div class="tabs-bar" role="tablist">
+          <button class="tab active" data-tab="tab-signals" role="tab" type="button">Signals</button>
+          <button class="tab" data-tab="tab-evaluations" role="tab" type="button">Evaluations</button>
+          <button class="tab" data-tab="tab-reassessments" role="tab" type="button">Reassessments (10m)</button>
+          <button class="tab" data-tab="tab-logs" role="tab" type="button">Diagnostics &amp; Logs</button>
+        </div>
+
+        <div id="tab-signals" class="tab-panel active">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Setup ID</th>
+                  <th>Direction</th>
+                  <th>Ref Price</th>
+                  <th>Time (UTC)</th>
+                  <th>Telegram</th>
+                  <th>Reassessment</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody id="signals-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-evaluations" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time (UTC)</th>
+                  <th>Outcome</th>
+                  <th>Trend</th>
+                  <th>BUY</th>
+                  <th>SELL</th>
+                  <th>Latency</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody id="analysis-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-reassessments" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time (UTC)</th>
+                  <th>Setup ID</th>
+                  <th>Status</th>
+                  <th>Summary</th>
+                </tr>
+              </thead>
+              <tbody id="reassessments-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-logs" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time (UTC)</th>
+                  <th>Level</th>
+                  <th>Message</th>
+                </tr>
+              </thead>
+              <tbody id="logs-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Gold Profit Chaser · Analysis &amp; Signal Generation Only · Execution &amp; SL/TP owned by GoldPilot</span>
+      <span id="last-updated" class="mono">Waiting for status…</span>
+    </footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
