@@ -44,7 +44,7 @@ class DashboardBridge:
         connected: bool,
         broker: Optional[str] = None,
         server: Optional[str] = None,
-        symbol: str = "XAUUSD",
+        symbol: str = "GOLD",
     ) -> None:
         self.state.update(mt5_connected=bool(connected), broker=broker, server=server, symbol=symbol)
 
@@ -211,7 +211,7 @@ class DashboardBridge:
             signal_obj = SignalRecord(
                 setup_id=sid,
                 dedupe_key=sid,
-                symbol="XAUUSD",
+                symbol="GOLD",
                 direction=SignalDirection(direction),
                 reference_price=float(entry_price),
                 confirmation_time_utc=now,
@@ -223,7 +223,7 @@ class DashboardBridge:
             message = self._signal_adapter.format_signal(signal_obj)
             signal = {
                 "setup_id": sid,
-                "symbol": "XAUUSD",
+                "symbol": "GOLD",
                 "direction": direction,
                 "entry_price": float(entry_price),
                 "reference_price": float(entry_price),

@@ -1,9 +1,9 @@
-"""Read-only MetaTrader 5 provider strictly enforcing XAUUSD and M1 data only.
+"""Read-only MetaTrader 5 provider strictly enforcing GOLD and M1 data only.
 
 - Lazy-imports `MetaTrader5` so unit tests and dashboard checks run on Linux
   without the Windows MT5 library.
 - Reads M1 candles ONLY (`TIMEFRAME_M1`). Never requests M15 or H1 from MT5.
-- Never substitutes another symbol if XAUUSD is unavailable.
+- Never substitutes another symbol if GOLD is unavailable.
 - Never calls any trade-execution or order-management function.
 - Verifies broker UTC offset and normalizes all candle/tick timestamps to UTC.
 """
@@ -36,7 +36,7 @@ class MT5DisconnectedError(MT5Error):
 
 
 class SymbolUnavailableError(MT5Error):
-    """Raised when exact instrument XAUUSD is unavailable on the MT5 broker."""
+    """Raised when exact instrument GOLD is unavailable on the MT5 broker."""
 
 
 class MarketDataBackend(Protocol):
@@ -64,7 +64,7 @@ def _extract_field(row: Any, key: str, default: Any = 0) -> Any:
 
 
 class MT5MarketDataProvider:
-    """Production read-only MetaTrader 5 provider for XAUUSD M1 candles."""
+    """Production read-only MetaTrader 5 provider for GOLD M1 candles."""
 
     def __init__(self, config: GPCConfig) -> None:
         if config.symbol != LOCKED_SYMBOL:
@@ -88,7 +88,7 @@ class MT5MarketDataProvider:
         self._last_offset_warning: Optional[str] = None
 
     def connect(self) -> None:
-        """Initialize MT5 terminal, verify account & broker connection, lock XAUUSD."""
+        """Initialize MT5 terminal, verify account & broker connection, lock GOLD."""
         self.close()
         try:
             self.mt5 = importlib.import_module("MetaTrader5")
@@ -125,7 +125,7 @@ class MT5MarketDataProvider:
                 "MetaTrader 5 terminal is running but no broker account is logged in."
             )
 
-        # Strictly require exact XAUUSD — NEVER substitute XAUUSDm, GOLD, etc.
+        # Strictly require exact GOLD — NEVER substitute GOLDm, GOLD, etc.
         symbol_info = self.mt5.symbol_info(self.symbol)
         if symbol_info is None:
             err = self.mt5.last_error()
@@ -196,7 +196,7 @@ class MT5MarketDataProvider:
         return offset_seconds, source, warning
 
     def fetch_market_snapshot(self) -> MarketSnapshot:
-        """Fetch live XAUUSD bid/ask/spread quote normalized to UTC."""
+        """Fetch live GOLD bid/ask/spread quote normalized to UTC."""
         if not self.is_connected():
             raise MT5DisconnectedError("MT5 is not connected.")
 

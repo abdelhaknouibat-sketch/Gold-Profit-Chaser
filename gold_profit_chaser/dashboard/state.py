@@ -20,7 +20,7 @@ class DashboardState:
         self._store = store
         self._data: dict[str, Any] = {
             "system_status": "Stopped",
-            "mode": "GPC XAUUSD Strategy Engine (M1 -> M15/H1)",
+            "mode": "GPC GOLD Strategy Engine (M1 -> M15/H1)",
             "strategy_available": True,
             "paused": False,
             "control_message": "Engine stopped. Press Start to initialize, connect MT5, and begin 2-minute evaluations.",
@@ -29,7 +29,7 @@ class DashboardState:
             "mt5_connected": False,
             "broker": None,
             "server": None,
-            "symbol": "XAUUSD",
+            "symbol": "GOLD",
             "timeframe": "M1 → M15 / H1",
             "market_data_available": False,
             "market_data_source": "NO FEED",
@@ -54,7 +54,7 @@ class DashboardState:
             "sell_conditions": "Not evaluated",
             "buy_checks": [],
             "sell_checks": [],
-            "signal_reason": "Press Start to begin real XAUUSD M1 -> M15/H1 strategy evaluation.",
+            "signal_reason": "Press Start to begin real GOLD M1 -> M15/H1 strategy evaluation.",
             "latest_signal": None,
             "active_setups_count": 0,
             "cycle_count": 0,

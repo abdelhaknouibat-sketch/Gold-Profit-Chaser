@@ -39,7 +39,7 @@ def _rsi(values: list[float], period: int = 14) -> float | None:
 class MT5Monitor:
     """Read-only MT5 monitor. It does not place, modify, or close trades."""
 
-    def __init__(self, bridge, state, symbol: str = "XAUUSD", timeframe: str = "M1") -> None:
+    def __init__(self, bridge, state, symbol: str = "GOLD", timeframe: str = "M1") -> None:
         self.bridge = bridge
         self.state = state
         self.symbol = symbol

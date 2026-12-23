@@ -22,7 +22,7 @@ def make_candle(
     low: float,
     close: float,
     *,
-    symbol: str = "XAUUSD",
+    symbol: str = "GOLD",
     tick_volume: int = 100,
     spread: int = 20,
     m1_count: Optional[int] = None,
@@ -56,7 +56,7 @@ def make_market_snapshot(
 ) -> MarketSnapshot:
     utc = tick_time.astimezone(timezone.utc) if tick_time.tzinfo else tick_time.replace(tzinfo=timezone.utc)
     return MarketSnapshot(
-        symbol="XAUUSD",
+        symbol="GOLD",
         bid=bid,
         ask=ask,
         point=point,

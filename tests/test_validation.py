@@ -12,7 +12,7 @@ class ValidationTests(unittest.TestCase):
     def test_accepts_valid_fresh_series(self):
         now = datetime(2026, 12, 23, 12, 5, 10, tzinfo=timezone.utc)
         m1 = [make_candle(datetime(2026, 12, 23, 12, i, tzinfo=timezone.utc), Timeframe.M1, 2650, 2651, 2649, 2650.5) for i in range(6)]
-        valid, report = validate_m1_series(m1, now, expected_symbol="XAUUSD", max_age_seconds=300)
+        valid, report = validate_m1_series(m1, now, expected_symbol="GOLD", max_age_seconds=300)
         self.assertTrue(report.is_valid)
         self.assertEqual(len(valid), 6)
         self.assertEqual(report.rejected_count, 0)
@@ -27,9 +27,9 @@ class ValidationTests(unittest.TestCase):
             make_candle(t0 - timedelta(minutes=1), Timeframe.M1, 2650, 2651, 2649, 2650.5),  # out of order
             make_candle(now + timedelta(minutes=5), Timeframe.M1, 2650, 2651, 2649, 2650.5), # future
             make_candle(t1, Timeframe.M1, 2650, 2648, 2649, 2650.5),                 # malformed high < low
-            make_candle(t1, Timeframe.M1, 2650, 2651, 2649, 2650.5, symbol="XAUUSDm"), # wrong symbol
+            make_candle(t1, Timeframe.M1, 2650, 2651, 2649, 2650.5, symbol="GOLDm"), # wrong symbol
         ]
-        valid, report = validate_m1_series(candles, now, expected_symbol="XAUUSD", max_age_seconds=300)
+        valid, report = validate_m1_series(candles, now, expected_symbol="GOLD", max_age_seconds=300)
         self.assertFalse(report.is_valid)
         self.assertEqual(len(valid), 1)
         self.assertEqual(report.duplicate_timestamps, 1)
@@ -39,7 +39,7 @@ class ValidationTests(unittest.TestCase):
 
         # Pure stale feed check
         stale = [make_candle(now - timedelta(hours=2), Timeframe.M1, 2650, 2651, 2649, 2650.5)]
-        _, stale_report = validate_m1_series(stale, now, expected_symbol="XAUUSD", max_age_seconds=300)
+        _, stale_report = validate_m1_series(stale, now, expected_symbol="GOLD", max_age_seconds=300)
         self.assertFalse(stale_report.is_valid)
         self.assertTrue(any("stale" in e.lower() for e in stale_report.errors))
 

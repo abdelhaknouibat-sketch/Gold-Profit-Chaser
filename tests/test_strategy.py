@@ -44,7 +44,7 @@ class StrategyTests(unittest.TestCase):
         self.assertEqual(decision.direction, SignalDirection.BUY, msg=decision.reason)
         self.assertTrue(all(c.passed for c in decision.buy_conditions))
         self.assertIsNotNone(decision.setup_id)
-        self.assertIn("XAUUSD-BUY-", decision.setup_id)
+        self.assertIn("GOLD-BUY-", decision.setup_id)
         # Re-evaluating exact same completed candles yields identical dedupe_key
         decision2 = self.strategy.evaluate(series, market, self.ok_quality)
         self.assertEqual(decision.dedupe_key, decision2.dedupe_key)
@@ -55,7 +55,7 @@ class StrategyTests(unittest.TestCase):
         decision = self.strategy.evaluate(series, market, self.ok_quality)
         self.assertEqual(decision.direction, SignalDirection.SELL, msg=decision.reason)
         self.assertTrue(all(c.passed for c in decision.sell_conditions))
-        self.assertIn("XAUUSD-SELL-", decision.setup_id)
+        self.assertIn("GOLD-SELL-", decision.setup_id)
 
     def test_conflicting_h1_trend_produces_no_signal(self):
         # H1 bearish while M15 setup is bullish -> NO SIGNAL
@@ -105,7 +105,7 @@ class StrategyTests(unittest.TestCase):
         sig = SignalRecord(
             setup_id=dec.setup_id,
             dedupe_key=dec.dedupe_key,
-            symbol="XAUUSD",
+            symbol="GOLD",
             direction=SignalDirection.BUY,
             reference_price=up_series.m15_completed[-1].close,
             confirmation_time_utc=self.now,

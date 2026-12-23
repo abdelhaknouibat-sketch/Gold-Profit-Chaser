@@ -91,7 +91,7 @@ echo ========================================================
 echo  Setup complete!
 echo  Next steps:
 echo   1. Open MetaTrader 5, log into your broker account, and
-echo      make sure XAUUSD is available in Market Watch.
+echo      make sure GOLD is available in Market Watch.
 echo   2. Double-click start_dashboard.bat
 echo   3. Configure Telegram in the dashboard (encrypted via DPAPI)
 echo   4. Click Start to run the real strategy engine.

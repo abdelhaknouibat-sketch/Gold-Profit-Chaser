@@ -148,7 +148,7 @@ class EvaluationStatus(str, Enum):
 
 @dataclass(frozen=True)
 class MarketSnapshot:
-    """Live XAUUSD tick quote and broker clock diagnostics from MT5."""
+    """Live GOLD tick quote and broker clock diagnostics from MT5."""
 
     symbol: str
     bid: float

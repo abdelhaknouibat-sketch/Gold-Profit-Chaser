@@ -46,7 +46,7 @@ class BridgeAndMonitorTests(unittest.TestCase):
         self.assertTrue(bridge.publish_signal(direction="SELL", entry_price=2340.0, reason="live test"))
         bridge._delivery_pool.shutdown(wait=True)
         self.assertEqual(len(notifier.messages), 1)
-        self.assertIn("XAUUSD SELL 2340.00", notifier.messages[0])
+        self.assertIn("GOLD SELL 2340.00", notifier.messages[0])
         self.assertNotIn("\nSL ", notifier.messages[0])
 
     def test_mt5_monitor_read_only_and_recovery_ticks(self):

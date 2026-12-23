@@ -2,7 +2,7 @@
 
 Reads values from environment variables and an optional local `.env` file
 without requiring third-party dotenv packages. Keeps the instrument strictly
-locked to XAUUSD and never silently substitutes another symbol.
+locked to GOLD and never silently substitutes another symbol.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
-LOCKED_SYMBOL = "XAUUSD"
+LOCKED_SYMBOL = "GOLD"
 
 
 def load_dotenv_file(env_path: Path) -> dict[str, str]:
@@ -77,7 +77,7 @@ def _env_bool(name: str, default: bool) -> bool:
 class GPCConfig:
     """Immutable validated configuration for the real GPC strategy engine."""
 
-    # Instrument (strictly XAUUSD only)
+    # Instrument (strictly GOLD only)
     symbol: str = LOCKED_SYMBOL
 
     # Paths
@@ -128,9 +128,9 @@ class GPCConfig:
     rsi_buy_max: float = 72.0
     rsi_sell_min: float = 28.0
     rsi_sell_max: float = 50.0
-    atr_min_price: float = 0.50              # minimum XAUUSD M15 ATR ($0.50) to avoid dead market
-    atr_max_price: float = 35.0              # maximum XAUUSD M15 ATR ($35.00) to avoid abnormal spikes
-    max_spread_points: float = 60.0          # e.g. $0.60 on 2-digit XAUUSD (point=0.01)
+    atr_min_price: float = 0.50              # minimum GOLD M15 ATR ($0.50) to avoid dead market
+    atr_max_price: float = 35.0              # maximum GOLD M15 ATR ($35.00) to avoid abnormal spikes
+    max_spread_points: float = 60.0          # e.g. $0.60 on 2-digit GOLD (point=0.01)
     max_spread_to_atr_ratio: float = 0.35    # spread must not consume >35% of M15 ATR
 
     # Telegram

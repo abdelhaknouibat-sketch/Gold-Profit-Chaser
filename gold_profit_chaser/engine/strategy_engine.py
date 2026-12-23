@@ -1,10 +1,10 @@
 """Real Gold Profit Chaser strategy engine orchestrator.
 
-Executes the full XAUUSD M1 -> (M15, H1) market-analysis loop every 2 minutes,
+Executes the full GOLD M1 -> (M15, H1) market-analysis loop every 2 minutes,
 generates deduplicated BUY/SELL signals, delivers them via Telegram through the
 isolated GoldPilot signal adapter, and reassesses active setups every 10 minutes.
 
-No mock market data is ever used in production. If MT5, XAUUSD, historical data,
+No mock market data is ever used in production. If MT5, GOLD, historical data,
 or strategy initialization fails, the engine transitions to Error with the exact
 diagnostic reason instead of reporting Running.
 """
@@ -79,7 +79,7 @@ class GoldProfitChaserEngine:
                    strategy_available: Optional[bool] = None) -> None:
         self.bridge.set_system_status(
             state.value,
-            mode="GPC XAUUSD Strategy Engine (M1 -> M15/H1)",
+            mode="GPC GOLD Strategy Engine (M1 -> M15/H1)",
             message=message,
             strategy_available=strategy_available,
             last_error=error,
@@ -91,7 +91,7 @@ class GoldProfitChaserEngine:
             "Validating configuration, strategy engine, persistence, and integration contracts...",
             strategy_available=False,
         )
-        self.bridge.log("INFO", "Engine initializing (XAUUSD only, M1 source -> derived M15/H1).")
+        self.bridge.log("INFO", "Engine initializing (GOLD only, M1 source -> derived M15/H1).")
         self.config.validate()
 
         if self.strategy is None:
@@ -145,7 +145,7 @@ class GoldProfitChaserEngine:
             self.bridge.log("WARNING", f"Telegram verification failed (engine will still analyze): {detail}")
 
     def _connect_and_prepare_data(self) -> tuple[MarketSnapshot, Any, Any]:
-        """Connect MT5, verify XAUUSD, and fetch/validate initial M1 historical batch."""
+        """Connect MT5, verify GOLD, and fetch/validate initial M1 historical batch."""
         self._set_state(
             EngineState.CONNECTING,
             f"Connecting to MetaTrader 5 and preparing {self.config.symbol} M1 data...",
@@ -219,7 +219,7 @@ class GoldProfitChaserEngine:
             )
         if not quality.is_valid and not quality.market_likely_closed:
             raise EngineInitializationError(
-                "Initial XAUUSD M1 market data failed validation: " + "; ".join(quality.errors)
+                "Initial GOLD M1 market data failed validation: " + "; ".join(quality.errors)
             )
         if quality.market_likely_closed:
             self.bridge.log(

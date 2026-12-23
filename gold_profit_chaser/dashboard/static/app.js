@@ -209,7 +209,7 @@ function render(data) {
   if (ls) {
     const dKind = ls.delivery_status === 'SENT' ? 'ok' : (ls.delivery_status === 'FAILED' || ls.delivery_status === 'DELIVERY_UNKNOWN' ? 'err' : 'warn');
     setTag('latest-signal-delivery', ls.delivery_status || 'PENDING', dKind);
-    text('latest-signal-body', `${ls.symbol || 'XAUUSD'} ${ls.direction} @ ${num(ls.reference_price ?? ls.entry_price, 2)} | ${ls.setup_id || ''} | ${shortDate(ls.confirmation_time_utc || ls.timestamp)}`);
+    text('latest-signal-body', `${ls.symbol || 'GOLD'} ${ls.direction} @ ${num(ls.reference_price ?? ls.entry_price, 2)} | ${ls.setup_id || ''} | ${shortDate(ls.confirmation_time_utc || ls.timestamp)}`);
   } else {
     setTag('latest-signal-delivery', 'NONE', 'muted');
     text('latest-signal-body', 'No trading signal recorded yet.');

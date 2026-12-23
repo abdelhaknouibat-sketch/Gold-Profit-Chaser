@@ -15,13 +15,13 @@ class MockMarketData(MarketDataProvider):
         self.now += timedelta(seconds=1)
         self._mid += self._rng.uniform(-0.2, 0.2)
         bid, ask = round(self._mid - 0.1, 2), round(self._mid + 0.1, 2)
-        events = [Tick("XAUUSD", self.now, bid, ask, Source.MOCK)]
+        events = [Tick("GOLD", self.now, bid, ask, Source.MOCK)]
         for tf in Timeframe:
             start = datetime.fromtimestamp(
                 int(self.now.timestamp()) // tf.value * tf.value, timezone.utc)
             bar = self._bars.get(tf)
             if bar and bar[0] != start:
-                events.append(Candle("XAUUSD", tf, *bar, Source.MOCK))
+                events.append(Candle("GOLD", tf, *bar, Source.MOCK))
                 bar = None
             if bar is None:
                 self._bars[tf] = [start, bid, bid, bid, bid]

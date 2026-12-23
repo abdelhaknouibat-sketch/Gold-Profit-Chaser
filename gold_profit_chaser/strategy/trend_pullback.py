@@ -1,4 +1,4 @@
-"""Faithful implementation of the Gold Profit Chaser XAUUSD strategy.
+"""Faithful implementation of the Gold Profit Chaser GOLD strategy.
 
 BUY conditions (ALL required on COMPLETED candles only):
   1. Completed H1 candle closes above H1 EMA 200.
@@ -87,7 +87,7 @@ def build_setup_identity(
 
 
 class TrendPullbackStrategy:
-    """XAUUSD H1 EMA50/200 trend + M15 EMA20 pullback confirmation strategy."""
+    """GOLD H1 EMA50/200 trend + M15 EMA20 pullback confirmation strategy."""
 
     def __init__(self, config: GPCConfig) -> None:
         self.config = config

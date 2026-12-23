@@ -107,7 +107,7 @@ class EngineAndPersistenceTests(unittest.TestCase):
                 initialize=lambda **_kwargs: True,
                 terminal_info=lambda: types.SimpleNamespace(connected=True),
                 account_info=lambda: types.SimpleNamespace(company="NoGoldBroker", server="Live"),
-                symbol_info=lambda _sym: None,  # XAUUSD unavailable even if broker has XAUUSDm
+                symbol_info=lambda _sym: None,  # GOLD unavailable even if broker has GOLDm
                 last_error=lambda: (-1, "Symbol not found"),
                 shutdown=lambda: None,
             )

@@ -34,9 +34,9 @@ class TelegramAndAdapterTests(unittest.TestCase):
         self.assertFalse(adapter.contract_info()["sends_sl_tp"])
         now = datetime(2026, 12, 23, 12, 15, tzinfo=timezone.utc)
         sig = SignalRecord(
-            setup_id="GPC-XAUUSD-BUY-20261223T1200Z-abcd1234",
+            setup_id="GPC-GOLD-BUY-20261223T1200Z-abcd1234",
             dedupe_key="k1",
-            symbol="XAUUSD",
+            symbol="GOLD",
             direction=SignalDirection.BUY,
             reference_price=2654.32,
             confirmation_time_utc=now,
@@ -46,7 +46,7 @@ class TelegramAndAdapterTests(unittest.TestCase):
             indicators={},
         )
         msg = adapter.format_signal(sig)
-        self.assertIn("XAUUSD BUY 2654.32", msg)
+        self.assertIn("GOLD BUY 2654.32", msg)
         self.assertNotIn("\nSL ", msg)
         self.assertNotIn("\nTP ", msg)
 

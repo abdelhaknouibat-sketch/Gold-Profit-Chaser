@@ -1,11 +1,11 @@
 # Gold Profit Chaser (GPC)
 
-Local-only XAUUSD market-analysis and signal-generation console for MetaTrader 5 (Windows) with Telegram delivery and a real-time localhost dashboard at `http://127.0.0.1:8765`.
+Local-only GOLD market-analysis and signal-generation console for MetaTrader 5 (Windows) with Telegram delivery and a real-time localhost dashboard at `http://127.0.0.1:8765`.
 
 ## Scope & Architecture Boundaries
 
 **Gold Profit Chaser (GPC) is strictly read-only on MT5.** It exclusively:
-- Reads `XAUUSD` M1 candles and quotes from MetaTrader 5 (never substitutes another symbol).
+- Reads `GOLD` M1 candles and quotes from MetaTrader 5 (never substitutes another symbol).
 - Derives completed M15 and H1 candles internally from M1 history.
 - Evaluates the H1 EMA 50/200 + M15 EMA 20 pullback + RSI 14 + ATR 14 strategy every **2 minutes**.
 - Sends qualifying, deduplicated BUY/SELL signals via Telegram.
@@ -37,7 +37,7 @@ Incomplete, conflicting, or invalid conditions always yield **NO SIGNAL**.
 
 ## Windows Installation & Startup
 
-Requires **64-bit Python 3.10–3.13** and **MetaTrader 5** installed and logged into a broker providing exact symbol `XAUUSD`.
+Requires **64-bit Python 3.10–3.13** and **MetaTrader 5** installed and logged into a broker providing exact symbol `GOLD`.
 
 ```bat
 REM 1. One-time setup (creates .venv, installs requirements, verifies imports & MetaTrader5)
@@ -87,4 +87,4 @@ Tests use simulated candle data only and never execute trades or connect to live
 ## Notes for MT5 Historical Data
 
 For H1 EMA 200 warmup (default `min_h1_candles=220`), ensure MetaTrader 5 keeps enough M1 bars cached:
-**Tools → Options → Charts → Max bars in chart → `50000`** (or higher), and confirm `XAUUSD` is visible in Market Watch.
+**Tools → Options → Charts → Max bars in chart → `50000`** (or higher), and confirm `GOLD` is visible in Market Watch.

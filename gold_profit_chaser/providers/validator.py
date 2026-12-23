@@ -24,7 +24,7 @@ class FeedValidator:
     """
 
     def __init__(self, source: Source, max_age: float = 5.0, recovery_ticks: int = 3,
-                 expected_symbol: str = "XAUUSD") -> None:
+                 expected_symbol: str = "GOLD") -> None:
         self.source = source
         self.expected_symbol = expected_symbol
         self.max_age = timedelta(seconds=max_age)
@@ -170,7 +170,7 @@ def validate_m1_series(
     candles: Iterable[Candle],
     now_utc: datetime,
     *,
-    expected_symbol: str = "XAUUSD",
+    expected_symbol: str = "GOLD",
     max_age_seconds: float = 300.0,
     max_future_skew_seconds: float = 10.0,
     broker_offset_seconds: int = 0,
@@ -278,7 +278,7 @@ def validate_m1_series(
             hour = ref_now.hour
             is_weekend = (weekday == 5) or (weekday == 4 and hour >= 22) or (weekday == 6 and hour < 22)
             market_likely_closed = is_weekend
-            suffix = " (XAUUSD weekend market closure likely)" if is_weekend else ""
+            suffix = " (GOLD weekend market closure likely)" if is_weekend else ""
             errors.append(
                 f"M1 market data is stale: latest candle ended {latest_age:.0f}s ago "
                 f"(limit {max_age_seconds:.0f}s){suffix}."

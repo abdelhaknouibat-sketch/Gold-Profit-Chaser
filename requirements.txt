@@ -1,5 +1,5 @@
 # Core Gold Profit Chaser application and dashboard use the Python standard library only.
 # No paid APIs, cloud services, or TradingView dependencies are required.
 
-# Required for live MetaTrader 5 XAUUSD M1 market data on Windows:
+# Required for live MetaTrader 5 GOLD M1 market data on Windows:
 MetaTrader5>=5.0.45; sys_platform == "win32"
