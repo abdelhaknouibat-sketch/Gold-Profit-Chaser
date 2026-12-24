@@ -43,11 +43,9 @@ class BridgeAndMonitorTests(unittest.TestCase):
         paused["value"] = True
         self.assertFalse(bridge.publish_signal(direction="BUY", entry_price=2350.0, reason="should pause"))
         paused["value"] = False
-        self.assertTrue(bridge.publish_signal(direction="SELL", entry_price=2340.0, reason="live test"))
+        self.assertFalse(bridge.publish_signal(direction="SELL", entry_price=2340.0, reason="direct bypass"))
         bridge._delivery_pool.shutdown(wait=True)
-        self.assertEqual(len(notifier.messages), 1)
-        self.assertIn("GOLD SELL 2340.00", notifier.messages[0])
-        self.assertNotIn("\nSL ", notifier.messages[0])
+        self.assertEqual(notifier.messages, [])
 
     def test_mt5_monitor_read_only_and_recovery_ticks(self):
         base_time = datetime.now(timezone.utc).timestamp() - 0.5
@@ -119,7 +117,7 @@ class ControllerAndHTTPTests(unittest.TestCase):
                 self.assertFalse(first.bridge.publish_signal(direction="BUY", entry_price=2000.0, reason="paused test"))
                 self.assertTrue(first.resume()["ok"])
                 self.assertEqual(first.state.snapshot()["system_status"], "Running")
-                self.assertTrue(first.bridge.publish_signal(direction="BUY", entry_price=2000.0, reason="resumed test"))
+                self.assertFalse(first.bridge.publish_signal(direction="BUY", entry_price=2000.0, reason="direct bypass"))
                 self.assertTrue(first.stop()["ok"])
                 self.assertEqual(first.state.snapshot()["system_status"], "Stopped")
             finally:

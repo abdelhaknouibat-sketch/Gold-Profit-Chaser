@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
+import math
 from pathlib import Path
 import sqlite3
 import threading
@@ -20,6 +21,7 @@ from ..domain.models import (
     ReassessmentStatus,
     SignalDirection,
     SignalRecord,
+    ensure_utc,
     iso_utc,
     utc_now,
 )
@@ -56,6 +58,8 @@ class PersistenceStore:
                     symbol TEXT NOT NULL,
                     direction TEXT NOT NULL,
                     reference_price REAL NOT NULL,
+                    stop_loss REAL,
+                    take_profit REAL,
                     confirmation_time_utc TEXT NOT NULL,
                     h1_candle_time_utc TEXT NOT NULL,
                     m15_candle_time_utc TEXT NOT NULL,
@@ -118,12 +122,24 @@ class PersistenceStore:
                     message TEXT NOT NULL
                 );
 
+                CREATE TABLE IF NOT EXISTS signal_delivery_gate (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    last_reserved_at_utc TEXT NOT NULL
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_signals_active ON signals(active);
                 CREATE INDEX IF NOT EXISTS idx_evaluations_ts ON evaluations(timestamp_utc DESC);
                 CREATE INDEX IF NOT EXISTS idx_reassessments_setup ON reassessments(setup_id, timestamp_utc DESC);
                 CREATE INDEX IF NOT EXISTS idx_events_ts ON events(timestamp_utc DESC);
                 """
             )
+            signal_columns = {
+                row["name"] for row in self._conn.execute("PRAGMA table_info(signals)").fetchall()
+            }
+            if "stop_loss" not in signal_columns:
+                self._conn.execute("ALTER TABLE signals ADD COLUMN stop_loss REAL")
+            if "take_profit" not in signal_columns:
+                self._conn.execute("ALTER TABLE signals ADD COLUMN take_profit REAL")
             self._conn.commit()
 
     def close(self) -> None:
@@ -142,14 +158,14 @@ class PersistenceStore:
                 self._conn.execute(
                     """
                     INSERT INTO signals (
-                        setup_id, dedupe_key, symbol, direction, reference_price,
+                        setup_id, dedupe_key, symbol, direction, reference_price, stop_loss, take_profit,
                         confirmation_time_utc, h1_candle_time_utc, m15_candle_time_utc,
                         reason, indicators_json, payload_preview, delivery_status,
                         telegram_message_id, delivery_attempts, last_delivery_error,
                         active, last_reassessed_at_utc, reassessment_count,
                         reassessment_status, reassessment_detail,
                         created_at_utc, updated_at_utc
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         signal.setup_id,
@@ -157,6 +173,8 @@ class PersistenceStore:
                         signal.symbol,
                         signal.direction.value,
                         float(signal.reference_price),
+                        signal.stop_loss,
+                        signal.take_profit,
                         iso_utc(signal.confirmation_time_utc),
                         iso_utc(signal.h1_candle_time_utc),
                         iso_utc(signal.m15_candle_time_utc),
@@ -180,6 +198,45 @@ class PersistenceStore:
                 return True
             except sqlite3.IntegrityError:
                 return False
+
+    def try_reserve_signal_delivery_slot(
+        self, timestamp_utc: datetime, *, min_interval_seconds: float = 120.0
+    ) -> bool:
+        """Atomically reserve the persistent signal-delivery window before Telegram send."""
+        if (
+            isinstance(min_interval_seconds, bool)
+            or not isinstance(min_interval_seconds, (int, float))
+            or not math.isfinite(float(min_interval_seconds))
+            or min_interval_seconds <= 0
+        ):
+            raise ValueError("min_interval_seconds must be finite and positive.")
+        now = ensure_utc(timestamp_utc)
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._conn.execute(
+                    "SELECT last_reserved_at_utc FROM signal_delivery_gate WHERE id = 1"
+                ).fetchone()
+                if row is not None:
+                    last_reserved = _parse_dt(row["last_reserved_at_utc"])
+                    if last_reserved is not None:
+                        elapsed = (now - ensure_utc(last_reserved)).total_seconds()
+                        if elapsed < min_interval_seconds:
+                            self._conn.rollback()
+                            return False
+                self._conn.execute(
+                    """
+                    INSERT INTO signal_delivery_gate (id, last_reserved_at_utc)
+                    VALUES (1, ?)
+                    ON CONFLICT(id) DO UPDATE SET last_reserved_at_utc = excluded.last_reserved_at_utc
+                    """,
+                    (iso_utc(now),),
+                )
+                self._conn.commit()
+                return True
+            except Exception:
+                self._conn.rollback()
+                raise
 
     def record_delivery_result(self, setup_id: str, result: DeliveryResult) -> None:
         now = iso_utc(utc_now())
@@ -228,6 +285,8 @@ class PersistenceStore:
             symbol=row["symbol"],
             direction=SignalDirection(row["direction"]),
             reference_price=float(row["reference_price"]),
+            stop_loss=float(row["stop_loss"]) if row["stop_loss"] is not None else None,
+            take_profit=float(row["take_profit"]) if row["take_profit"] is not None else None,
             confirmation_time_utc=_parse_dt(row["confirmation_time_utc"]) or utc_now(),
             h1_candle_time_utc=_parse_dt(row["h1_candle_time_utc"]) or utc_now(),
             m15_candle_time_utc=_parse_dt(row["m15_candle_time_utc"]) or utc_now(),
@@ -430,4 +489,5 @@ class PersistenceStore:
                 "failed": counts.get(DeliveryStatus.FAILED.value, 0),
                 "unknown": counts.get(DeliveryStatus.DELIVERY_UNKNOWN.value, 0),
                 "skipped": counts.get(DeliveryStatus.SKIPPED_NOT_CONFIGURED.value, 0),
+                "rate_limited": counts.get(DeliveryStatus.RATE_LIMITED.value, 0),
             }

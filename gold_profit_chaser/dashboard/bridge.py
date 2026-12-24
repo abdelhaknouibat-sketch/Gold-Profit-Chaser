@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import threading
 from typing import Any, Mapping, Optional
 
-from ..domain.models import EngineState, SignalDirection, SignalRecord, utc_now
+from ..domain.models import EngineState
 from ..integration.signal_adapter import GoldPilotSignalAdapter, PendingContractSignalAdapter
 
 SUPPORTED_SYSTEM_STATUSES = {state.value for state in EngineState}
@@ -196,46 +196,19 @@ class DashboardBridge:
         reason: str = "",
         setup_id: Optional[str] = None,
     ) -> bool:
-        """Legacy/plugin signal publication helper routed through the isolated signal adapter."""
+        """Reject legacy direct publication that bypasses strategy and risk calculation."""
         direction = direction.strip().upper()
         if direction not in {"BUY", "SELL"}:
             raise ValueError("Signal direction must be BUY or SELL.")
-        now = utc_now()
-        stamp = timestamp or now.isoformat(timespec="seconds").replace("+00:00", "Z")
         with self._signal_guard:
             if self.signal_generation_paused:
                 self.state.log("WARNING", "Signal suppressed: generation is paused or stopping.")
                 self.state.update(signal_reason="Signal suppressed because generation is paused or stopping.")
                 return False
-            sid = setup_id or f"GPC-PLUGIN-{direction}-{now.strftime('%Y%m%dT%H%M%SZ')}"
-            signal_obj = SignalRecord(
-                setup_id=sid,
-                dedupe_key=sid,
-                symbol="GOLD",
-                direction=SignalDirection(direction),
-                reference_price=float(entry_price),
-                confirmation_time_utc=now,
-                h1_candle_time_utc=now,
-                m15_candle_time_utc=now,
-                reason=reason,
-                indicators={},
-            )
-            message = self._signal_adapter.format_signal(signal_obj)
-            signal = {
-                "setup_id": sid,
-                "symbol": "GOLD",
-                "direction": direction,
-                "entry_price": float(entry_price),
-                "reference_price": float(entry_price),
-                "timestamp": stamp,
-                "reason": reason,
-                "delivery_status": "PENDING",
-                "payload_preview": message,
-            }
-            self.state.add_signal(signal)
-            self.state.log("INFO", f"{direction} signal published at {entry_price}")
-            self._delivery_pool.submit(self.notifier.send, message)
-            return True
+            message = "Direct signal suppressed: signals must come from the qualified strategy with calculated SL/TP."
+            self.state.log("WARNING", message)
+            self.state.update(signal_reason=message)
+            return False
 
     def publish_telegram_result(self, ok: bool, detail: str) -> None:
         self.state.update(

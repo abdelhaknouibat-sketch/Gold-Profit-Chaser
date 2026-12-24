@@ -128,6 +128,7 @@ class DeliveryStatus(str, Enum):
     DELIVERY_UNKNOWN = "DELIVERY_UNKNOWN"
     SKIPPED_NOT_CONFIGURED = "SKIPPED_NOT_CONFIGURED"
     DUPLICATE_BLOCKED = "DUPLICATE_BLOCKED"
+    RATE_LIMITED = "RATE_LIMITED"
 
 
 class ReassessmentStatus(str, Enum):
@@ -140,6 +141,7 @@ class ReassessmentStatus(str, Enum):
 class EvaluationStatus(str, Enum):
     SIGNAL_EMITTED = "SIGNAL_EMITTED"
     SIGNAL_DELIVERY_FAILED = "SIGNAL_DELIVERY_FAILED"
+    RATE_LIMITED = "RATE_LIMITED"
     DUPLICATE_SIGNAL = "DUPLICATE_SIGNAL"
     NO_SIGNAL = "NO_SIGNAL"
     INVALID_DATA = "INVALID_DATA"
@@ -400,6 +402,8 @@ class SignalRecord:
     reassessment_count: int = 0
     reassessment_status: Optional[ReassessmentStatus] = None
     reassessment_detail: Optional[str] = None
+    stop_loss: Optional[float] = None
+    take_profit: Optional[float] = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -409,6 +413,8 @@ class SignalRecord:
             "direction": self.direction.value,
             "entry_price": round(self.reference_price, 3),
             "reference_price": round(self.reference_price, 3),
+            "stop_loss": round(self.stop_loss, 3) if self.stop_loss is not None else None,
+            "take_profit": round(self.take_profit, 3) if self.take_profit is not None else None,
             "timestamp": iso_utc(self.confirmation_time_utc),
             "confirmation_time_utc": iso_utc(self.confirmation_time_utc),
             "h1_candle_time_utc": iso_utc(self.h1_candle_time_utc),

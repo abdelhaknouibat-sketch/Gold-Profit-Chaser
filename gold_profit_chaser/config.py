@@ -140,6 +140,10 @@ class GPCConfig:
     telegram_max_retries: int = 3
     telegram_retry_base_seconds: float = 1.0
 
+    # Risk/reward parameters
+    sl_atr_buffer_multiplier: float = 0.2
+    risk_reward_ratio: float = 2.0
+
     def validate(self) -> None:
         """Fail fast on invalid or unsafe configuration."""
         if self.symbol != LOCKED_SYMBOL:
@@ -160,6 +164,10 @@ class GPCConfig:
             raise ValueError("min_m1_per_h1_confirmation must be between 1 and 60.")
         if self.atr_min_price <= 0 or self.atr_max_price <= self.atr_min_price:
             raise ValueError("ATR bounds must satisfy 0 < atr_min_price < atr_max_price.")
+        if not math.isfinite(self.sl_atr_buffer_multiplier) or not 0 < self.sl_atr_buffer_multiplier <= 5.0:
+            raise ValueError("sl_atr_buffer_multiplier must be finite and between 0 and 5.")
+        if not math.isfinite(self.risk_reward_ratio) or not 0 < self.risk_reward_ratio <= 10.0:
+            raise ValueError("risk_reward_ratio must be finite and between 0 and 10.")
         if self.evaluation_interval_seconds < 1:
             raise ValueError("evaluation_interval_seconds must be >= 1.")
         if self.reassessment_interval_seconds < 1:
@@ -230,6 +238,8 @@ class GPCConfig:
             atr_max_price=_env_float("GPC_ATR_MAX_PRICE", 35.0, min_value=1.0, max_value=500.0),
             max_spread_points=_env_float("GPC_MAX_SPREAD_POINTS", 60.0, min_value=1.0, max_value=500.0),
             max_spread_to_atr_ratio=_env_float("GPC_MAX_SPREAD_TO_ATR_RATIO", 0.35, min_value=0.01, max_value=2.0),
+            sl_atr_buffer_multiplier=_env_float("GPC_SL_ATR_BUFFER_MULTIPLIER", 0.2, min_value=0.0, max_value=5.0),
+            risk_reward_ratio=_env_float("GPC_RISK_REWARD_RATIO", 2.0, min_value=0.0, max_value=10.0),
             require_telegram_on_start=_env_bool("GPC_REQUIRE_TELEGRAM_ON_START", False),
             notify_reassessments=_env_bool("GPC_NOTIFY_REASSESSMENTS", True),
             telegram_timeout_seconds=_env_float("GPC_TELEGRAM_TIMEOUT_SECONDS", 10.0, min_value=1.0, max_value=60.0),

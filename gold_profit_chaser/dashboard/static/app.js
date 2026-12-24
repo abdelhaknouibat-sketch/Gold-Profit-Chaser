@@ -156,7 +156,7 @@ function render(data) {
   if (contract.verified) {
     contractBanner.classList.add('hidden');
   } else {
-    text('contract-banner-text', contract.status || 'GoldPilot contract pending verification (no SL/TP sent).');
+    text('contract-banner-text', contract.status || 'GoldPilot contract pending verification; Telegram signal delivery is blocked.');
     contractBanner.classList.remove('hidden');
   }
 

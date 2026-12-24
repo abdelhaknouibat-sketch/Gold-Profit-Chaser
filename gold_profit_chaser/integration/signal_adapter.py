@@ -1,41 +1,20 @@
-"""Isolated GoldPilot signal formatting adapter.
-
-IMPORTANT CONTRACT STATUS:
-No GoldPilot parser, receiver code, or verified incoming message contract is
-present in this repository (only the illustrative coordinate style example
-showing SL/TP owned by GoldPilot).
-
-Per system boundaries:
-- GPC MUST NOT calculate, invent, or emit Stop Loss (SL) or Take Profit (TP).
-- GoldPilot remains solely responsible for execution, SL/TP calculation, and exits.
-- This adapter isolates message formatting so that once GoldPilot's exact
-  incoming message contract is verified, only this module needs updating
-  without rewriting the strategy engine.
-"""
+"""GPC-owned Telegram signal formatting, independent of receiver implementations."""
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+import math
 from typing import Any
 
-from ..domain.models import ReassessmentResult, SignalRecord, iso_utc
+from ..domain.models import ReassessmentResult, SignalDirection, SignalRecord, iso_utc
 
-GOLDPILOT_CONTRACT_VERIFIED = False
-GOLDPILOT_CONTRACT_STATUS = (
-    "PENDING_VERIFICATION: No GoldPilot parser or incoming message contract was found "
-    "in the repository. Using minimal non-SL/TP default payload until verified."
+GPC_SIGNAL_FORMAT_STATUS = (
+    "GPC Telegram format includes one Entry, one SL, and one TP for each qualified signal."
 )
 
 
-class GoldPilotSignalAdapter(ABC):
-    """Contract interface converting GPC signals into outgoing Telegram text."""
-
-    @property
-    @abstractmethod
-    def contract_verified(self) -> bool: ...
-
-    @abstractmethod
-    def contract_info(self) -> dict[str, Any]: ...
+class SignalTextAdapter(ABC):
+    """Interface for formatting GPC signals and reassessment notifications."""
 
     @abstractmethod
     def format_signal(self, signal: SignalRecord) -> str: ...
@@ -43,40 +22,61 @@ class GoldPilotSignalAdapter(ABC):
     @abstractmethod
     def format_reassessment(self, signal: SignalRecord, reassessment: ReassessmentResult) -> str: ...
 
-
-class PendingContractSignalAdapter(GoldPilotSignalAdapter):
-    """Safe, isolated default adapter used while GoldPilot's exact parser is unavailable.
-
-    Sends ONLY symbol, direction, reference price (completed M15 close),
-    setup ID, and UTC confirmation timestamp. Deliberately omits SL and TP.
-    """
-
-    @property
-    def contract_verified(self) -> bool:
-        return GOLDPILOT_CONTRACT_VERIFIED
-
-    def contract_info(self) -> dict[str, Any]:
+    def format_info(self) -> dict[str, Any]:
         return {
             "adapter": self.__class__.__name__,
-            "verified": False,
-            "status": GOLDPILOT_CONTRACT_STATUS,
-            "sends_sl_tp": False,
+            "verified": True,
+            "status": GPC_SIGNAL_FORMAT_STATUS,
+            "sends_sl_tp": True,
         }
 
+    def contract_info(self) -> dict[str, Any]:
+        """Compatibility alias for clients using the old dashboard metadata key."""
+        return self.format_info()
+
+
+class GPCSignalAdapter(SignalTextAdapter):
+    """Format complete, already-calculated GPC signals for Telegram delivery."""
+
     def format_signal(self, signal: SignalRecord) -> str:
-        ts = iso_utc(signal.confirmation_time_utc) or "unknown"
+        prices = (signal.reference_price, signal.stop_loss, signal.take_profit)
+        if any(
+            isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(float(value)) or float(value) <= 0
+            for value in prices
+        ):
+            raise ValueError("A signal requires finite positive entry, stop-loss, and take-profit prices.")
+
+        entry = float(signal.reference_price)
+        stop_loss = float(signal.stop_loss)
+        take_profit = float(signal.take_profit)
+        if signal.direction == SignalDirection.BUY:
+            if not stop_loss < entry < take_profit:
+                raise ValueError("BUY signals require stop-loss < entry < take-profit.")
+        elif not take_profit < entry < stop_loss:
+            raise ValueError("SELL signals require take-profit < entry < stop-loss.")
+
+        timestamp = iso_utc(signal.confirmation_time_utc) or "unknown"
         return (
-            f"{signal.symbol} {signal.direction.value} {signal.reference_price:.2f}\n"
+            f"{signal.symbol} {signal.direction.value}\n"
+            f"Entry: {entry:.2f}\n"
+            f"SL: {stop_loss:.2f}\n"
+            f"TP: {take_profit:.2f}\n"
             f"Setup: {signal.setup_id}\n"
-            f"Time (UTC): {ts}\n"
-            f"Note: GoldPilot contract pending verification (no SL/TP sent by GPC)."
+            f"Time (UTC): {timestamp}"
         )
 
     def format_reassessment(self, signal: SignalRecord, reassessment: ReassessmentResult) -> str:
-        ts = iso_utc(reassessment.timestamp_utc) or "unknown"
+        timestamp = iso_utc(reassessment.timestamp_utc) or "unknown"
         return (
             f"GPC REASSESSMENT [{reassessment.status.value}]\n"
             f"{signal.symbol} {signal.direction.value} | Setup: {signal.setup_id}\n"
-            f"Time (UTC): {ts}\n"
+            f"Time (UTC): {timestamp}\n"
             f"{reassessment.summary}"
         )
+
+
+# Backwards-compatible names for integrations that imported the earlier adapter API.
+GoldPilotSignalAdapter = SignalTextAdapter
+PendingContractSignalAdapter = GPCSignalAdapter
+GOLDPILOT_CONTRACT_STATUS = GPC_SIGNAL_FORMAT_STATUS

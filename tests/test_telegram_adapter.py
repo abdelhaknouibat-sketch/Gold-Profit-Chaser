@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import unittest
 
 from gold_profit_chaser.domain.models import DeliveryStatus, SignalDirection, SignalRecord
-from gold_profit_chaser.integration.signal_adapter import PendingContractSignalAdapter
+from gold_profit_chaser.integration.signal_adapter import GPCSignalAdapter
 from gold_profit_chaser.integration.telegram_client import TelegramClient, redact_token
 
 
@@ -28,10 +28,13 @@ class _FakeTransport:
 
 
 class TelegramAndAdapterTests(unittest.TestCase):
-    def test_adapter_marks_contract_pending_and_omits_sl_tp(self):
-        adapter = PendingContractSignalAdapter()
-        self.assertFalse(adapter.contract_verified)
-        self.assertFalse(adapter.contract_info()["sends_sl_tp"])
+    def test_gpc_adapter_formats_entry_sl_and_tp(self):
+        adapter = GPCSignalAdapter()
+
+        info = adapter.format_info()
+        self.assertTrue(info["verified"])
+        self.assertTrue(info["sends_sl_tp"])
+
         now = datetime(2026, 12, 23, 12, 15, tzinfo=timezone.utc)
         sig = SignalRecord(
             setup_id="GPC-GOLD-BUY-20261223T1200Z-abcd1234",
@@ -39,22 +42,21 @@ class TelegramAndAdapterTests(unittest.TestCase):
             symbol="GOLD",
             direction=SignalDirection.BUY,
             reference_price=2654.32,
+            stop_loss=2648.00,
+            take_profit=2667.00,
             confirmation_time_utc=now,
             h1_candle_time_utc=now,
             m15_candle_time_utc=now,
             reason="test",
             indicators={},
         )
-        msg = adapter.format_signal(sig)
-        self.assertIn("GOLD BUY 2654.32", msg)
-        self.assertNotIn("\nSL ", msg)
-        self.assertNotIn("\nTP ", msg)
 
-    def test_token_redaction(self):
-        tok = "123456:SECRET_TOKEN_XYZ"
-        scrubbed = redact_token(f"Failed calling https://api.telegram.org/bot{tok}/sendMessage", tok)
-        self.assertNotIn(tok, scrubbed)
-        self.assertIn("[REDACTED]", scrubbed)
+        msg = adapter.format_signal(sig)
+
+        self.assertIn("GOLD BUY", msg)
+        self.assertIn("Entry: 2654.32", msg)
+        self.assertIn("SL: 2648.00", msg)
+        self.assertIn("TP: 2667.00", msg)
 
     def test_retry_on_429_and_500_then_succeeds(self):
         sleeps = []

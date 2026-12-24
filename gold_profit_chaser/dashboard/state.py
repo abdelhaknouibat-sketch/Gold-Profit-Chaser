@@ -68,7 +68,7 @@ class DashboardState:
             "telegram_status": "Not configured",
             "telegram_last_result": None,
             "telegram_last_attempt_at": None,
-            "telegram_stats": {"total_signals": 0, "sent": 0, "failed": 0, "unknown": 0, "skipped": 0},
+            "telegram_stats": {"total_signals": 0, "sent": 0, "failed": 0, "unknown": 0, "skipped": 0, "rate_limited": 0},
             "signal_contract": {
                 "adapter": "PendingContractSignalAdapter",
                 "verified": False,

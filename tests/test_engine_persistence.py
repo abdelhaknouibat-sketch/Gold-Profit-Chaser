@@ -163,7 +163,15 @@ class EngineAndPersistenceTests(unittest.TestCase):
                 first = engine1.run_single_cycle()
                 self.assertEqual(first["status"], "SIGNAL_EMITTED")
                 self.assertEqual(len(fake_tg.sent), 1)
+                self.assertIn("Entry:", fake_tg.sent[0])
+                self.assertIn("SL:", fake_tg.sent[0])
+                self.assertIn("TP:", fake_tg.sent[0])
                 self.assertEqual(len(controller.store.list_signals()), 1)
+                stored_signal = controller.store.list_signals()[0]
+                self.assertIsNotNone(stored_signal.stop_loss)
+                self.assertIsNotNone(stored_signal.take_profit)
+                self.assertLess(stored_signal.stop_loss, stored_signal.reference_price)
+                self.assertGreater(stored_signal.take_profit, stored_signal.reference_price)
 
                 # Same completed M15 bar on second cycle MUST be blocked as duplicate
                 second = engine1.run_single_cycle()

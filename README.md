@@ -8,17 +8,19 @@ Local-only GOLD market-analysis and signal-generation console for MetaTrader 5 (
 - Reads `GOLD` M1 candles and quotes from MetaTrader 5 (never substitutes another symbol).
 - Derives completed M15 and H1 candles internally from M1 history.
 - Evaluates the H1 EMA 50/200 + M15 EMA 20 pullback + RSI 14 + ATR 14 strategy every **2 minutes**.
-- Sends qualifying, deduplicated BUY/SELL signals via Telegram.
+- Calculates SL/TP for qualified signals and stores them with the completed M15 confirmation close.
+- Limits signal delivery to one attempt per 120 seconds across restarts.
+- Sends signals via Telegram only when the GoldPilot parser contract is verified; delivery is currently blocked pending that verification.
 - Reassesses active setups every **10 minutes** alongside the normal 2-minute cycle.
 - Persists signals, evaluations, reassessments, and logs in SQLite (`runtime/gpc_state.db`).
 
-**GoldPilot** remains solely responsible for receiving signals, executing trades, calculating/managing Stop Loss (SL) and Take Profit (TP), and managing open positions. GPC contains **no trade execution and no SL/TP calculation**.
+**GoldPilot** remains solely responsible for receiving signals, executing trades, and managing open positions. GPC remains read-only on MT5 and does not execute trades.
 
 ## GoldPilot Message Contract Status
 
 > **PENDING VERIFICATION:** No GoldPilot parser or incoming message contract was included in the supplied archive.
 > Outgoing formatting is isolated in `gold_profit_chaser/integration/signal_adapter.py` (`PendingContractSignalAdapter`).
-> Until the verified GoldPilot contract is supplied, GPC emits only: symbol, direction (`BUY`/`SELL`), reference price (completed M15 close), unique setup ID, and UTC confirmation time — **no SL or TP values**.
+> GPC calculates and persists SL/TP for each qualified setup, but does not send Telegram signal messages until the parser format is inspected and verified. Do not treat the current minimal adapter formatting as a compatible SL/TP contract.
 
 ## Strategy Rules (Completed Candles Only)
 
