@@ -34,6 +34,7 @@ def iso_utc(dt: Optional[datetime]) -> Optional[str]:
 class Source(Enum):
     MOCK = "MOCK"
     LIVE = "LIVE"
+    HISTORICAL = "HISTORICAL"
 
 
 class Timeframe(Enum):
